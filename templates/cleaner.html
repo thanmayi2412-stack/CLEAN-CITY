@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% block title %}Cleaner Dashboard | CLEAN CITY{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<div class="page-heading"><div><div class="eyebrow">CLEANER WORKSPACE</div><h1>My assigned tasks</h1><p class="muted">Complete the assigned work and submit a photo as proof.</p></div><span class="admin-pill">CLEANER</span></div>
+<div class="section-heading">
+    <h2>🔔 Notifications</h2>
+</div>
+
+{% if notifications %}
+<div class="complaint-list">
+    {% for n in notifications %}
+    <div class="notice">
+        🔔 {{ n.message }}
+        <small style="display:block; margin-top:5px;">
+            {{ n.created_at }}
+        </small>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="muted">No notifications yet.</p>
+{% endif %}
+{% if complaints %}
+
+<h2 style="margin:20px 0 10px;">📍 Assigned Complaint Locations</h2>
+<div id="cleanerMap" style="height:350px; width:100%; border-radius:15px; margin-bottom:25px;"></div>
+
+<div class="complaint-list">{% for c in complaints %}
+<article class="complaint-card"><div class="complaint-top"><div><span class="id-tag">CC-{{ '%04d'|format(c.id) }}</span><span class="status">{{ c.status }}</span><h3>{{ c.title }}</h3><p class="muted">{{ c.location }}</p></div><small>Expected: {{ c.expected_at or 'Not set' }}</small></div>
+<div class="photo-grid"><div><b>Reported waste</b><img src="{{ url_for('uploaded_file', filename=c.photo) }}"></div>{% if c.cleaner_photo %}<div><b>Your completion photo</b><img src="{{ url_for('uploaded_file', filename=c.cleaner_photo) }}"></div>{% endif %}</div>
+{% if c.latitude and c.longitude %}<p class="muted">Citizen GPS: {{ c.latitude }}, {{ c.longitude }} · <a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination={{ c.latitude }},{{ c.longitude }}">
+    🧭 Navigate to Complaint
+</a></p>{% endif %}
+{% if c.status == 'Assigned' %}<form method="post" action="{{ url_for('start_task', cid=c.id) }}"><button class="btn primary">Start cleaning</button></form>{% endif %}
+{% if c.status in ['Assigned','In Progress'] %}
+<form class="upload-proof" method="post" enctype="multipart/form-data" action="{{ url_for('complete_task', cid=c.id) }}"><h4>Submit completion proof</h4><label>After-cleaning photo</label><input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required><label>Note (optional)</label><input name="note" placeholder="Work completed / details"><input type="hidden" name="latitude" id="lat-{{ c.id }}"><input type="hidden" name="longitude" id="lon-{{ c.id }}"><button type="button" class="btn secondary" onclick="captureGps('{{ c.id }}')">◎ Capture my GPS</button><small id="gps-{{ c.id }}" class="muted">GPS not captured yet</small><button class="btn primary">Send proof to admin</button></form>
+{% elif c.status == 'Completed - Awaiting Admin' %}<div class="notice">Proof submitted. Waiting for admin verification.</div>
+{% elif c.status == 'Closed' %}<div class="success-note">Task approved and closed.</div>{% endif %}
+</article>{% endfor %}</div>{% else %}<div class="empty"><div>🧹</div><h3>No tasks assigned yet</h3><p>New assignments from admin will appear here.</p></div>{% endif %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+function captureGps(id){
+    const s=document.getElementById('gps-'+id);
+
+    if(!navigator.geolocation){
+        s.textContent='GPS not supported';
+        return;
+    }
+
+    s.textContent='Getting GPS...';
+
+    navigator.geolocation.getCurrentPosition(p=>{
+        document.getElementById('lat-'+id).value=p.coords.latitude;
+        document.getElementById('lon-'+id).value=p.coords.longitude;
+        s.textContent='GPS captured';
+    },()=>{
+        s.textContent='GPS unavailable. Allow location permission.';
+    },{enableHighAccuracy:true,timeout:10000});
+}
+
+{% if complaints %}
+const cleanerMap = L.map('cleanerMap').setView([12.2958,76.6394],12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'&copy; OpenStreetMap contributors'
+}).addTo(cleanerMap);
+
+const complaintLocations = [];
+
+{% for c in complaints %}
+{% if c.latitude is not none and c.longitude is not none %}
+L.marker([{{ c.latitude }},{{ c.longitude }}])
+    .addTo(cleanerMap)
+    .bindPopup("<b>{{ c.title|e }}</b><br>{{ c.location|e }}");
+
+complaintLocations.push([{{ c.latitude }},{{ c.longitude }}]);
+{% endif %}
+{% endfor %}
+
+if(complaintLocations.length > 0){
+    cleanerMap.fitBounds(complaintLocations,{padding:[30,30]});
+}
+{% endif %}
+</script>
+{% endblock %}

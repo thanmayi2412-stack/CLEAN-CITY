@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.db
+*.sqlite
+*.sqlite3
+static/uploads/
+CLEAN_CITY_BACKUP/
+CLEAN_CITY_V3_BACKUP/
+CLEAN_CITY_FINAL_BACKUP/
+CLEAN_CITY_V2_Premium_Dashboard/
+CLEAN_CITY_V2_Premium_Dashboard.zip

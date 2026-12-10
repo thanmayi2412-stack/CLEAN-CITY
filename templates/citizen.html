@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% block title %}Citizen Dashboard | CLEAN CITY{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">CITIZEN PORTAL</div><h1>Your dashboard</h1><p class="muted">Report public waste and follow the resolution journey.</p></div><a class="btn primary" href="{{ url_for('new_complaint') }}">＋ Report waste</a></div>
+<div class="notice">Your complaint remains open until the admin verifies the cleaner's proof. You can review the before-and-after photos below.</div>
+<div class="section-heading">
+    <h2>🔔 Notifications</h2>
+</div>
+
+{% if notifications %}
+<div class="complaint-list">
+    {% for n in notifications %}
+    <div class="notice">
+        🔔 {{ n.message }}
+        <small style="display:block; margin-top:5px;">
+            {{ n.created_at }}
+        </small>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="muted">No notifications yet.</p>
+{% endif %}
+{% if complaints %}
+<div class="complaint-list">
+{% for c in complaints %}
+<article class="complaint-card">
+ <div class="complaint-top"><div><span class="id-tag">CC-{{ '%04d'|format(c.id) }}</span><span class="status">{{ c.status }}</span><h3>{{ c.title }}</h3><p class="muted">{{ c.location }}</p></div><small>Submitted {{ c.created_at }}</small></div>
+ <div class="photo-grid"><div><b>Before cleaning</b><img src="{{ url_for('uploaded_file', filename=c.photo) }}"></div>
+ {% if c.cleaner_photo %}<div><b>After cleaning</b><img src="{{ url_for('uploaded_file', filename=c.cleaner_photo) }}"></div>{% else %}<div class="photo-pending">After-cleaning photo<br><span>Not submitted yet</span></div>{% endif %}</div>
+ <div class="details"><span>Expected cleaning: <b>{{ c.expected_at or 'Not scheduled' }}</b></span><span>Assigned cleaner: <b>{{ c.cleaner_name or 'Not assigned' }}</b></span></div>
+ {% if c.cleaner_note %}<p><b>Cleaner note:</b> {{ c.cleaner_note }}</p>{% endif %}
+ {% if c.cleaner_latitude and c.cleaner_longitude %}<p class="muted">Cleaner GPS: {{ c.cleaner_latitude }}, {{ c.cleaner_longitude }}</p>{% endif %}
+ {% if c.status == 'Closed' %}<div class="success-note">✓ Admin verified this cleaning. Your complaint is closed.</div>{% elif c.status == 'Completed - Awaiting Admin' %}<div class="notice">Cleaning proof received — waiting for admin verification.</div>{% endif %}
+ {% if c.status == 'Closed' and not c.citizen_feedback %}
+ <form class="feedback-form" method="post" action="{{ url_for('feedback', cid=c.id) }}">
+
+    <label>Was the area cleaned properly?</label>
+
+    <select name="feedback" required>
+        <option value="">Choose feedback</option>
+        <option value="Yes, cleaned properly">Yes, cleaned properly</option>
+        <option value="No, issue remains">No, issue remains</option>
+    </select>
+
+    <label>Rate the cleaning service (1–5 stars)</label>
+
+    <select name="rating" required>
+        <option value="">Choose rating</option>
+        <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+        <option value="4">⭐⭐⭐⭐ Good</option>
+        <option value="3">⭐⭐⭐ Average</option>
+        <option value="2">⭐⭐ Poor</option>
+        <option value="1">⭐ Very Poor</option>
+    </select>
+
+    <button class="btn secondary">Send feedback</button>
+
+</form>
+
+{% elif c.citizen_feedback %}
+<p class="muted">Your feedback: {{ c.citizen_feedback }}</p>
+{% endif %}
+</article>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <div>📍</div>
+    <h3>No complaints yet</h3>
+    <p>When you spot public waste, report it here.</p>
+</div>
+{% endif %}
+{% endblock %}

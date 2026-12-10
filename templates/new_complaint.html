@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Report Waste | CLEAN CITY{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+    <a class="back" href="{{ url_for('citizen_dashboard') }}">← Back to dashboard</a>
+
+    <div class="eyebrow">NEW CITIZEN REPORT</div>
+    <h1>Report public waste</h1>
+    <p class="muted">Add a clear photo and location so the cleaning team can find the spot.</p>
+
+    <form method="post" enctype="multipart/form-data">
+
+        <label>Complaint title</label>
+        <input name="title" required placeholder="e.g. Overflowing public dustbin">
+
+        <label>Description</label>
+        <textarea name="description" rows="3" placeholder="Describe the waste or nearby landmark"></textarea>
+
+        <label>Location / address</label>
+        <input id="location" name="location" required placeholder="Street, area, landmark">
+
+        <div class="gps-row">
+            <button type="button" class="btn secondary" onclick="getLocation()">◎ Use my current GPS</button>
+            <span id="gps-status" class="muted">GPS not captured</span>
+        </div>
+
+        <div id="citizenMap" style="height:300px; width:100%; margin:15px 0; border-radius:12px;"></div>
+
+        <input type="hidden" name="latitude" id="latitude">
+        <input type="hidden" name="longitude" id="longitude">
+
+        <label>Garbage photo (JPG, PNG or WEBP; max 8 MB)</label>
+        <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required>
+
+        <button class="btn primary">Submit complaint</button>
+
+    </form>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let citizenMap;
+let citizenMarker;
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    citizenMap = L.map('citizenMap').setView([12.2958, 76.6394], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(citizenMap);
+
+});
+
+function getLocation() {
+
+    const status = document.getElementById('gps-status');
+
+    if (!navigator.geolocation) {
+        status.textContent = 'Geolocation is not supported.';
+        return;
+    }
+
+    status.textContent = 'Getting location...';
+
+    navigator.geolocation.getCurrentPosition(function(pos) {
+
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+
+        document.getElementById('latitude').value = lat;
+        document.getElementById('longitude').value = lon;
+
+        if (!document.getElementById('location').value) {
+            document.getElementById('location').value =
+                `GPS: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+        }
+
+        status.textContent =
+            `GPS captured: ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+
+        citizenMap.setView([lat, lon], 17);
+
+        if (citizenMarker) {
+            citizenMap.removeLayer(citizenMarker);
+        }
+
+        citizenMarker = L.marker([lat, lon])
+            .addTo(citizenMap)
+            .bindPopup("Your complaint location")
+            .openPopup();
+
+    }, function() {
+
+        status.textContent =
+            'Location unavailable. Allow browser location access and try again.';
+
+    }, {
+        enableHighAccuracy: true,
+        timeout: 10000
+    });
+
+}
+</script>
+
+{% endblock %}

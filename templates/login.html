@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Login | CLEAN CITY{% endblock %}
+{% block content %}
+<div class="form-card narrow"><div class="eyebrow">WELCOME BACK</div><h1>Login</h1><p class="muted">Sign in with your registered account.</p>
+<form method="post">
+<label>Email address</label><input type="email" name="email" required placeholder="you@example.com">
+<label>Password</label><input type="password" name="password" required placeholder="Your password">
+<button class="btn primary full">Login</button>
+</form><p class="form-foot">Citizen new here? <a href="{{ url_for('register') }}">Create an account</a></p>
+<div class="demo"><b>Local demo accounts</b><br>Citizen: citizen@cleancity.test / citizen123<br>Admin: admin@cleancity.test / admin123<br>Cleaner: cleaner@cleancity.test / cleaner123</div>
+</div>
+{% endblock %}

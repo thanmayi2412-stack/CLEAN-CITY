@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CLEAN CITY{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}"><span class="brand-icon">♻</span> CLEAN CITY</a>
+  {% if session.get('user_id') %}
+  <div class="nav-user"><span>{{ session.get('name') }} · {{ session.get('role')|title }}</span><a class="logout" href="{{ url_for('logout') }}">Log out</a></div>
+  {% endif %}
+</header>
+<main class="container">
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="flash-wrap">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+</main>
+<footer>♻ CLEAN CITY · Smarter reporting. Cleaner communities. <span>{{ current_year }}</span></footer>
+</body></html>

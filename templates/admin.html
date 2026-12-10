@@ -1,0 +1,191 @@
+{% extends "base.html" %}{% block title %}Admin Dashboard | CLEAN CITY{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ADMIN CONTROL CENTRE</div><h1>Complaint management</h1><p class="muted">Review reports, assign cleaners and verify completion proof.</p></div><span class="admin-pill">ADMIN</span></div>
+<div class="section-heading">
+    <h2>🔔 Notifications</h2>
+</div>
+
+{% if notifications %}
+<div class="complaint-list">
+    {% for n in notifications %}
+    <div class="notice">
+        🔔 {{ n.message }}
+        <small style="display:block; margin-top:5px;">
+            {{ n.created_at }}
+        </small>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="muted">No notifications yet.</p>
+{% endif %}
+<div class="stats"><div class="stat"><span>Total reports</span><b>{{ stats.total }}</b></div><div class="stat"><span>Open reports</span><b>{{ stats.pending }}</b></div><div class="stat"><span>Submitted / new</span><b>{{ stats.submitted }}</b></div><div class="stat"><span>Proof submitted</span><b>{{ stats.completed }}</b></div></div>
+<div class="map-section" style="margin:25px 0; padding:20px; background:white; border-radius:16px;">
+    <h2>🗺️ Complaint Location Map</h2>
+    <p class="muted">View reported garbage locations on the map.</p>
+    <div id="adminMap" style="height:400px; width:100%; border-radius:12px;"></div>
+</div>
+<div class="stats" style="margin-top:15px;">
+    <div class="stat">
+        <span>Resolved Complaints</span>
+        <b>{{ stats.resolved }}</b>
+    </div>
+
+    <div class="stat">
+        <span>Total Feedback</span>
+        <b>{{ stats.feedback_total }}</b>
+    </div>
+
+    <div class="stat">
+        <span>Satisfied Citizens</span>
+        <b>{{ stats.satisfied }}</b>
+    </div>
+
+    <div class="stat">
+        <span>Unsatisfied Citizens</span>
+        <b>{{ stats.unsatisfied }}</b>
+    </div>
+
+    <div class="stat">
+        <span>Average Rating</span>
+        <b>⭐ {{ stats.average_rating }}/5</b>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const map = L.map('adminMap').setView([12.2958, 76.6394], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const complaints = [
+        {% for c in complaints %}
+        {% if c.latitude is not none and c.longitude is not none %}
+        {
+            id: {{ c.id }},
+            title: {{ c.title | tojson }},
+            location: {{ c.location | tojson }},
+            lat: {{ c.latitude }},
+            lng: {{ c.longitude }},
+            status: {{ c.status | tojson }}
+        },
+        {% endif %}
+        {% endfor %}
+    ];
+
+    complaints.forEach(function (c) {
+        L.marker([c.lat, c.lng])
+            .addTo(map)
+            .bindPopup(
+                "<b>Complaint CC-" + String(c.id).padStart(4, "0") +
+                "</b><br>" + c.title +
+                "<br>" + c.location +
+                "<br>Status: " + c.status
+            );
+    });
+
+    if (complaints.length > 0) {
+        const markers = complaints.map(c => [c.lat, c.lng]);
+        map.fitBounds(markers, { padding: [30, 30] });
+    }
+});
+</script>
+{% if complaints %}
+<div class="complaint-list">{% for c in complaints %}
+<article class="complaint-card">
+<div class="complaint-top"><div><span class="id-tag">CC-{{ '%04d'|format(c.id) }}</span><span class="status">{{ c.status }}</span><h3>{{ c.title }}</h3><p class="muted">{{ c.location }}</p></div><small>{{ c.created_at }}</small></div>
+<div class="details"><span>Citizen: <b>{{ c.citizen_name }}</b></span><span>Expected: <b>{{ c.expected_at or 'Not set' }}</b></span><span>Cleaner: <b>{{ c.cleaner_name or 'Unassigned' }}</b></span></div>
+<div class="photo-grid"><div><b>Citizen photo</b><img src="{{ url_for('uploaded_file', filename=c.photo) }}"></div>
+{% if c.cleaner_photo %}<div><b>Cleaner completion photo</b><img src="{{ url_for('uploaded_file', filename=c.cleaner_photo) }}"></div>{% else %}<div class="photo-pending">Cleaner proof<br><span>Awaiting upload</span></div>{% endif %}</div>
+{% if c.description %}<p>{{ c.description }}</p>{% endif %}
+{% if c.latitude and c.longitude %}<p class="muted">Citizen GPS: {{ c.latitude }}, {{ c.longitude }}</p>{% endif %}
+{% if c.gps_distance_m is not none %}
+<div style="margin:15px 0; padding:15px; background:#f0f7ff; border-radius:12px;">
+    <h4>📍 GPS Distance Verification</h4>
+
+    <p>
+        Distance between citizen and cleaner:
+        <strong>{{ c.gps_distance_m }} metres</strong>
+    </p>
+
+    {% if c.gps_verification == 'Within 100 metres' %}
+        <span style="color:green; font-weight:bold;">
+            ✓ {{ c.gps_verification }}
+        </span>
+    {% else %}
+        <span style="color:red; font-weight:bold;">
+            ⚠ {{ c.gps_verification }}
+        </span>
+    {% endif %}
+</div>
+{% elif c.cleaner_latitude or c.cleaner_longitude %}
+<p style="color:orange;">⚠ GPS verification unavailable or invalid.</p>
+{% endif %}
+{% if c.cleaner_latitude and c.cleaner_longitude %}<p class="muted">Cleaner GPS: {{ c.cleaner_latitude }}, {{ c.cleaner_longitude }}</p>{% endif %}
+{% if c.status in ['Submitted','Verified','Assigned'] %}
+<form class="assign-form" method="post" action="{{ url_for('assign_complaint', cid=c.id) }}"><div><label>Assign cleaner</label><select name="cleaner_id" required><option value="">Select cleaner</option>{% for cleaner in cleaners %}<option value="{{ cleaner.id }}" {% if c.cleaner_id == cleaner.id %}selected{% endif %}>{{ cleaner.name }}</option>{% endfor %}</select></div><div><label>Expected cleaning date & time</label><input type="datetime-local" name="expected_at" value="{{ c.expected_at or '' }}"></div><button class="btn primary">Assign / update</button></form>
+{% endif %}
+{% if c.citizen_feedback %}
+<div style="margin:15px 0; padding:15px; background:#f0f7ff; border-radius:12px;">
+    <h4>⭐ Citizen Feedback & Rating</h4>
+
+    <p>
+        <strong>Feedback:</strong>
+        {{ c.citizen_feedback.split(' | Rating: ')[0] }}
+    </p>
+
+    {% if ' | Rating: ' in c.citizen_feedback %}
+    <p style="font-size:18px; font-weight:bold;">
+        ⭐ {{ c.citizen_feedback.split(' | Rating: ')[1] }}
+    </p>
+    {% endif %}
+
+    {% if 'No, issue remains' in c.citizen_feedback %}
+    <p style="color:red; font-weight:bold;">
+        ⚠ Citizen reported that waste still remains.
+    </p>
+    {% else %}
+    <p style="color:green; font-weight:bold;">
+        ✓ Citizen satisfied with cleaning.
+    </p>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if c.status == 'Completed - Awaiting Admin' %}
+<div class="actions">
+    <form method="post" action="{{ url_for('verify_completion', cid=c.id) }}">
+        <input type="hidden" name="action" value="approve">
+        <button class="btn primary">✓ Approve & notify citizen</button>
+    </form>
+
+    <form method="post" action="{{ url_for('verify_completion', cid=c.id) }}">
+        <input type="hidden" name="action" value="reopen">
+        <button class="btn danger">Return for re-cleaning</button>
+    </form>
+</div>
+
+{% elif c.status == 'Closed' %}
+<div class="success-note">
+    ✓ Verified and closed. Citizen can view the completion photo.
+</div>
+{% endif %}
+
+</article>
+{% endfor %}
+</div>
+{% else %}
+
+<div class="empty">
+    <h3>No complaints received</h3>
+</div>
+
+{% endif %}
+
+{% endblock %}

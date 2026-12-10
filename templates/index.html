@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}CLEAN CITY | Home{% endblock %}
+{% block content %}
+<section class="hero">
+ <div class="eyebrow">SMART PUBLIC WASTE MONITORING</div>
+ <h1>A cleaner city<br><span>starts with one report.</span></h1>
+ <p>Report public waste, follow every action and see verified cleaning proof — all in one transparent platform.</p>
+ <div class="actions"><a class="btn primary" href="{{ url_for('login') }}">Login to dashboard</a><a class="btn secondary" href="{{ url_for('register') }}">Create citizen account</a></div>
+</section>
+<section class="role-grid">
+ <article class="role-card"><div class="role-icon">👤</div><h3>Citizen</h3><p>Report waste with a photo and location. Track progress and review cleaning proof.</p></article>
+ <article class="role-card"><div class="role-icon">🧭</div><h3>Admin</h3><p>Verify reports, assign cleaners, set deadlines and approve completion.</p></article>
+ <article class="role-card"><div class="role-icon">🧹</div><h3>Cleaner</h3><p>View assigned work, update task progress and submit after-cleaning evidence.</p></article>
+</section>
+{% endblock %}

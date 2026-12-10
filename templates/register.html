@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Register | CLEAN CITY{% endblock %}
+{% block content %}
+<div class="form-card narrow"><div class="eyebrow">JOIN THE COMMUNITY</div><h1>Citizen registration</h1><p class="muted">New registrations create citizen accounts.</p>
+<form method="post"><label>Full name</label><input name="name" required><label>Email address</label><input type="email" name="email" required><label>Password (minimum 6 characters)</label><input type="password" name="password" minlength="6" required><button class="btn primary full">Create account</button></form>
+<p class="form-foot">Already registered? <a href="{{ url_for('login') }}">Login</a></p></div>
+{% endblock %}
